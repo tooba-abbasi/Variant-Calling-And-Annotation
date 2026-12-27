@@ -1,18 +1,9 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
-# Script: Run FastQC on paired-end FASTQ files
-# Project: gatk_variant_calling
-
-SAMPLES_DIR="/home/proteindynamics2/NGS/samples"
-OUTPUT_DIR="/home/proteindynamics2/NGS/fastqc_reports"
-
-# Create output directory if it doesn't exist
-mkdir -p "$OUTPUT_DIR"
-
-
-
-# Run FastQC on all FASTQ files in the samples directory
-echo "🔍 Running FastQC on FASTQ files in: $SAMPLES_DIR"
-fastqc "$SAMPLES_DIR"/*.fastq -o "$OUTPUT_DIR" --extract
-
-echo "✅ FastQC completed. Reports saved in: $OUTPUT_DIR"
+require_command fastqc
+require_file "$READ1"
+require_file "$READ2"
+mkdir -p "$QC_DIR"
+fastqc -t "$THREADS" "$READ1" "$READ2" -o "$QC_DIR" --extract

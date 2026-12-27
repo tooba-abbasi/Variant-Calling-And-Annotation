@@ -1,28 +1,14 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
-# Simple script to mark duplicates in a BAM file
-
-# Input BAM file and output BAM file
-INPUT_BAM="$1"
-OUTPUT_BAM="$2"
-
-# Check if input BAM file is provided
-if [[ -z "$INPUT_BAM" || -z "$OUTPUT_BAM" ]]; then
-    echo "Usage: $0 <input_bam> <output_bam>"
-    exit 1
+require_command gatk
+if (( $# != 0 && $# != 2 )); then
+    die "Usage: $0 [input.bam output.bam]"
 fi
-
-# Run GATK MarkDuplicates to mark duplicates in the BAM file
-gatk MarkDuplicates \
-    -I "$INPUT_BAM" \
-    -O "$OUTPUT_BAM" \
-    -M "${OUTPUT_BAM%.bam}.metrics.txt" \
-    --CREATE_INDEX true
-
-# Check if the command was successful
-if [[ $? -eq 0 ]]; then
-    echo "Duplicates marked successfully in $OUTPUT_BAM"
-else
-    echo "Error: Failed to mark duplicates"
-    exit 1
-fi
+input="${1:-$SORTED_BAM}"
+output="${2:-$MARKED_BAM}"
+require_file "$input"
+[[ "$input" != "$output" ]] || die "Input and output BAM must be different"
+mkdir -p "$(dirname "$output")"
+gatk MarkDuplicates -I "$input" -O "$output" -M "${output%.bam}.metrics.txt" --CREATE_INDEX true

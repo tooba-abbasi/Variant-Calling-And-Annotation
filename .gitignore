@@ -1,0 +1,25 @@
+# Local configuration, genomic inputs and generated results
+config.env
+work/
+*.fastq
+*.fastq.gz
+*.fq
+*.fq.gz
+*.bam
+*.bai
+*.cram
+*.crai
+*.vcf
+*.vcf.gz
+*.tbi
+*.csi
+*.fasta
+*.fasta.gz
+*.fa
+*.fa.gz
+*.fai
+*.dict
+*.avinput
+*_multianno.*
+*.part
+humandb/

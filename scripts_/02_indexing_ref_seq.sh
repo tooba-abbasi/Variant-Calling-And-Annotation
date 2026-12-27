@@ -1,8 +1,7 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
-# ref sequence indexing
-
-REF_SEQ='/home/proteindynamics2/NGS/ref/Homo_sapiens_assembly38.fasta'
-
-samtools faidx ${REF_SEQ}
-
+require_command samtools
+require_file "$REF_FASTA"
+samtools faidx "$REF_FASTA"

@@ -1,14 +1,9 @@
-# Create a ref folder
-mkdir -p ~/NGS/ref && cd ~/NGS/ref
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
-# Download GATK bundle files for GRCh38
-wget https://storage.googleapis.com/genomics-public-data/resources/broad/hg38/v0/dbsnp_146.hg38.vcf.gz
-wget https://storage.googleapis.com/genomics-public-data/resources/broad/hg38/v0/dbsnp_146.hg38.vcf.gz.tbi
-wget https://storage.googleapis.com/genomics-public-data/resources/broad/hg38/v0/Mills_and_1000G_gold_standard.indels.hg38.vcf.gz
-wget https://storage.googleapis.com/genomics-public-data/resources/broad/hg38/v0/Mills_and_1000G_gold_standard.indels.hg38.vcf.gz.tbi
-wget https://storage.googleapis.com/genomics-public-data/resources/broad/hg38/v0/1000G_phase1.snps.high_confidence.hg38.vcf.gz
-wget https://storage.googleapis.com/genomics-public-data/resources/broad/hg38/v0/1000G_phase1.snps.high_confidence.hg38.vcf.gz.tbi
-
-
-
-
+# Explicit download step; these public resources can be large.
+for name in "${KNOWN_SITES[@]}"; do
+    fetch_resource "$name.vcf.gz" "$KNOWN_DIR/$name.vcf.gz"
+    fetch_resource "$name.vcf.gz.tbi" "$KNOWN_DIR/$name.vcf.gz.tbi"
+done
