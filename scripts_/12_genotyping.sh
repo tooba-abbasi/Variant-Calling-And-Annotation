@@ -1,18 +1,9 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
-# Paths
-REF="/home/proteindynamics2/NGS/ref/Homo_sapiens_assembly38.fasta"
-GVCF="/home/proteindynamics2/NGS/variants/Example.chr17.g.vcf.gz"
-OUT_DIR="/home/proteindynamics2/NGS/variants"
-RAW_VCF="$OUT_DIR/Example.chr17.raw.vcf.gz"
-
-mkdir -p "$OUT_DIR"
-
-# Joint genotyping (single-sample)
-gatk GenotypeGVCFs \
-  -R "$REF" \
-  -V "$GVCF" \
-  -O "$RAW_VCF"
-
-echo "✅ Raw VCF generated: $RAW_VCF"
+require_command gatk
+require_file "$REF_FASTA"
+require_file "$GVCF"
+# Single-sample genotyping, not cohort-level joint genotyping.
+gatk GenotypeGVCFs -R "$REF_FASTA" -V "$GVCF" -O "$RAW_VCF"

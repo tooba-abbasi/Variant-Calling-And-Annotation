@@ -1,21 +1,16 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
-# Directory where your full known‐sites VCFs live
-KNOWN_DIR="$HOME/NGS/ref"
-# Output directory for chr17‐only subset
-OUT_DIR="$KNOWN_DIR/chr17_only"
-
-mkdir -p "$OUT_DIR"
-
-# Automatically find all .vcf.gz files in KNOWN_DIR
-for full in "$KNOWN_DIR"/*.vcf.gz; do
-  base=$(basename "$full" .vcf.gz)
-  echo " › Subsetting $base → ${base}.chr17.vcf.gz"
-  bcftools view -r chr17 \
-      "$full" \
-    -Oz -o "$OUT_DIR/${base}.chr17.vcf.gz"
-  tabix -p vcf "$OUT_DIR/${base}.chr17.vcf.gz"
+# Historical filename retained; the contig is now configurable.
+require_command bcftools
+require_command tabix
+mkdir -p "$SUBSET_DIR"
+for name in "${KNOWN_SITES[@]}"; do
+    input="$KNOWN_DIR/$name.vcf.gz"
+    output="$SUBSET_DIR/$name.$CONTIG.vcf.gz"
+    require_file "$input"
+    require_file "$input.tbi"
+    bcftools view -r "$CONTIG" "$input" -Oz -o "$output"
+    tabix -f -p vcf "$output"
 done
-
-echo "✅ All known‐sites files subset to chr17 in: $OUT_DIR"

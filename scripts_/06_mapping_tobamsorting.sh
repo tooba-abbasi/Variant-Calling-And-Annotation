@@ -1,33 +1,19 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
-# Set variables
-REF_DIR="/home/proteindynamics2/NGS/ref"
-REF_PREFIX="$REF_DIR/Homo_sapiens_assembly38"
-READS_DIR="/home/proteindynamics2/NGS/samples"
-OUT_DIR="/home/proteindynamics2/NGS/alignments"
+require_command bwa
+require_command samtools
+require_file "$READ1"
+require_file "$READ2"
+for suffix in amb ann bwt pac sa; do
+    require_file "$BWA_PREFIX.$suffix"
+done
+mkdir -p "$ALIGN_DIR"
 
-mkdir -p "$OUT_DIR"
-
-# Input FASTQ files
-READ1="$READS_DIR/Example_1.fastq"
-READ2="$READS_DIR/Example_2.fastq"
-SAMPLE="Example"
-
-# Output BAM
-SAM_OUT="$OUT_DIR/${SAMPLE}.sam"
-BAM_OUT="$OUT_DIR/${SAMPLE}.bam"
-SORTED_BAM="$OUT_DIR/${SAMPLE}_sorted.bam"
-
-# Run BWA MEM
-bwa mem -t 4 "$REF_PREFIX" "$READ1" "$READ2" > "$SAM_OUT"
-
-# Convert SAM to BAM, then sort
-samtools view -@ 4 -Sb "$SAM_OUT" | samtools sort -@ 4 -o "$SORTED_BAM"
-
-# Clean up (optional)
-rm "$SAM_OUT"
-
-# Index the sorted BAM
+# Provide the sample and read group needed by downstream GATK tools.
+printf -v read_group '@RG\\tID:%s\\tSM:%s\\tPL:%s\\tLB:%s\\tPU:%s' \
+    "$SAMPLE" "$SAMPLE" "$PLATFORM" "$LIBRARY" "$SAMPLE"
+bwa mem -t "$THREADS" -R "$read_group" "$BWA_PREFIX" "$READ1" "$READ2" \
+    | samtools sort -@ "$THREADS" -o "$SORTED_BAM" -
 samtools index "$SORTED_BAM"
-
-

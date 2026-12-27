@@ -1,49 +1,36 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
-# Paths
-REF_FASTA="$HOME/NGS/ref/Homo_sapiens_assembly38.fasta"
-INPUT_BAM="$HOME/NGS/alignments/Example_sorted_with_rg_marked.bam"
-OUT_DIR="$HOME/NGS/bqsr"
-KNOWN_DIR="$HOME/NGS/ref/chr17_only"
+require_command gatk
+require_command samtools
+require_file "$REF_FASTA"
+require_file "$REF_FASTA.fai"
+require_file "$REF_DICT"
+require_file "$MARKED_BAM"
+snps="$SUBSET_DIR/1000G_phase1.snps.high_confidence.hg38.$CONTIG.vcf.gz"
+mills="$SUBSET_DIR/Mills_and_1000G_gold_standard.indels.hg38.$CONTIG.vcf.gz"
+for resource in "$snps" "$mills"; do
+    require_file "$resource"
+    require_file "$resource.tbi"
+done
+mkdir -p "$BQSR_DIR"
 
-DBSNP="$KNOWN_DIR/1000G_phase1.snps.high_confidence.hg38.chr17.vcf.gz"
-MILLS="$KNOWN_DIR/Mills_and_1000G_gold_standard.indels.hg38.chr17.vcf.gz"
-
-RECAL_TABLE="$OUT_DIR/recal_data.table"
-POST_RECAL_TABLE="$OUT_DIR/post_recal_data.table"
-RECAL_BAM="$OUT_DIR/Example_recalibrated.bam"
-DIFF_PLOT="$OUT_DIR/bqsr_difference.pdf"
-
-mkdir -p "$OUT_DIR"
-
-# 1) First pass: build recalibration table
-gatk BaseRecalibrator \
-  -R "$REF_FASTA" \
-  -I "$INPUT_BAM" \
-  --known-sites "$DBSNP" \
-  --known-sites "$MILLS" \
-  -O "$RECAL_TABLE"
-
-# 2) Apply recalibration to BAM
-gatk ApplyBQSR \
-  -R "$REF_FASTA" \
-  -I "$INPUT_BAM" \
-  --bqsr-recal-file "$RECAL_TABLE" \
-  -O "$RECAL_BAM"
-
-# 3) Second pass: build post-recalibration table on the recalibrated BAM
-gatk BaseRecalibrator \
-  -R "$REF_FASTA" \
-  -I "$RECAL_BAM" \
-  --known-sites "$DBSNP" \
-  --known-sites "$MILLS" \
-  -O "$POST_RECAL_TABLE"
-
-# 4) (Optional) Generate before/after plots
-gatk AnalyzeCovariates \
-  -before "$RECAL_TABLE" \
-  -after "$POST_RECAL_TABLE" \
-  -plots "$DIFF_PLOT"
-
-echo "✅ BQSR complete. Recalibrated BAM: $RECAL_BAM"
+# Use a contig-restricted BAM with the matching known-sites subsets.
+# Recalibration is an interval-specific example, not a whole-exome analysis.
+region_bam="$BQSR_DIR/$SAMPLE.$CONTIG.marked.bam"
+samtools view -b -o "$region_bam" "$MARKED_BAM" "$CONTIG"
+samtools index "$region_bam"
+before="$BQSR_DIR/$SAMPLE.$CONTIG.before.table"
+after="$BQSR_DIR/$SAMPLE.$CONTIG.after.table"
+gatk BaseRecalibrator -R "$REF_FASTA" -I "$region_bam" \
+    --known-sites "$snps" --known-sites "$mills" -O "$before"
+gatk ApplyBQSR -R "$REF_FASTA" -I "$region_bam" \
+    --bqsr-recal-file "$before" -O "$RECAL_BAM"
+samtools index "$RECAL_BAM"
+gatk BaseRecalibrator -R "$REF_FASTA" -I "$RECAL_BAM" \
+    --known-sites "$snps" --known-sites "$mills" -O "$after"
+if [[ "$BQSR_PLOTS" == 1 ]]; then
+    gatk AnalyzeCovariates -before "$before" -after "$after" \
+        -plots "$BQSR_DIR/$SAMPLE.$CONTIG.bqsr_difference.pdf"
+fi
